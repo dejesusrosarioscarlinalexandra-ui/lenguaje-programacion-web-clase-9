@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Floridulce | Finanzas</title>
+    <link rel="stylesheet" href="./src/style.css">
+    <script src="./src/main.js" defer></script>
+</head>
+<body data-page="finanzas">
+
+<header class="encabezado">
+    <div class="contenedor-header">
+        <h1>Floridulce</h1>
+        <p>Resumen financiero del negocio</p>
+    </div>
+</header>
+
+<nav class="menu">
+    <a href="index.html">Inicio</a>
+    <a href="registrar.html">Registrar pedido</a>
+    <a href="pedidos.html">Consultar pedidos</a>
+    <a href="pagos.html">Control de pagos</a>
+    <a href="finanzas.html" class="activo">Finanzas</a>
+    <button type="button" class="boton-pequeno cancelar" id="cerrarSesion">Cerrar sesión</button>
+</nav>
+
+<main class="contenedor">
+
+    <section class="seccion-pedidos">
+        <h2>Resumen financiero</h2>
+        <p>Consulta los ingresos recibidos y los resultados de los pedidos entregados durante cada mes.</p>
+
+        <div class="grupo">
+            <label for="filtroFinanzas">Seleccionar mes</label>
+            <input type="month" id="filtroFinanzas">
+        </div>
+
+        <div class="resumen-financiero">
+
+            <div class="tarjeta">
+                <h3>Dinero recibido</h3>
+                <p id="ingresosFinanzas">RD$ 0.00</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Ventas realizadas</h3>
+                <p id="ventasFinanzas">RD$ 0.00</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Costos de pedidos entregados</h3>
+                <p id="costosFinanzas">RD$ 0.00</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Ganancia o pérdida</h3>
+                <p id="gananciaFinanzas">RD$ 0.00</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Pedidos entregados</h3>
+                <p id="cantidadEntregados">0</p>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="seccion-pedidos">
+        <h2>Detalle de pedidos entregados</h2>
+
+        <div class="tabla-contenedor">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Número</th>
+                        <th>Cliente</th>
+                        <th>Fecha de entrega</th>
+                        <th>Total de venta</th>
+                        <th>Costo</th>
+                        <th>Ganancia</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaFinanzas"></tbody>
+            </table>
+        </div>
+
+        <p id="mensajeFinanzasVacio" class="mensaje-vacio" hidden>
+            No hay pedidos entregados en este mes.
+        </p>
+    </section>
+
+</main>
+
+<footer>
+    <p>Floridulce © 2026 - Sistema de gestión de pedidos</p>
+</footer>
+
+</body>
+</html>

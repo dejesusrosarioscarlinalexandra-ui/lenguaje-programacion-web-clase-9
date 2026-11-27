@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Floridulce | Acceso del propietario</title>
+    <link rel="stylesheet" href="./src/style.css">
+    <script src="./src/main.js" defer></script>
+</head>
+<body data-page="login">
+
+<header class="encabezado">
+    <div class="contenedor-header">
+        <h1>Floridulce</h1>
+        <p>Área exclusiva del propietario</p>
+    </div>
+</header>
+
+<nav class="menu">
+    <a href="index.html">Inicio</a>
+    <a href="registrar.html">Registrar pedido</a>
+    <a href="pedidos.html">Consultar pedidos</a>
+    <a href="login.html" class="activo">Acceso del propietario</a>
+</nav>
+
+<main class="contenedor">
+    <section class="formulario-contenedor acceso-propietario">
+        <h2>Iniciar sesión</h2>
+        <p>Introduce tus datos para acceder al área del propietario.</p>
+
+        <form id="formularioLogin">
+            <div class="grupo">
+                <label for="usuario">Usuario</label>
+                <input type="text" id="usuario" required>
+            </div>
+
+            <div class="grupo">
+                <label for="clave">Contraseña</label>
+                <input type="password" id="clave" required>
+            </div>
+
+            <p id="errorLogin" class="mensaje-error" hidden></p>
+
+            <button type="submit" class="boton">
+                Iniciar sesión
+            </button>
+        </form>
+    </section>
+</main>
+
+<footer>
+    <p>Floridulce © 2026 - Sistema de gestión de pedidos</p>
+</footer>
+
+</body>
+</html>

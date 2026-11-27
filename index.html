@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -9,78 +10,84 @@
 </head>
 <body data-page="inicio">
 
-    <header class="encabezado">
-        <div class="contenedor-header">
-            <h1>Floridulce</h1>
-            <p>Sistema de gestión y control de pedidos</p>
+<header class="encabezado">
+    <div class="contenedor-header">
+        <h1>Floridulce</h1>
+        <p>Sistema de gestión y control de pedidos</p>
+    </div>
+</header>
+
+<nav class="menu">
+    <a href="index.html" class="activo">Inicio</a>
+    <a href="registrar.html">Registrar pedido</a>
+    <a href="pedidos.html">Consultar pedidos</a>
+    <a href="login.html">Acceso del propietario</a>
+</nav>
+
+<main class="contenedor">
+    <section class="bienvenida">
+        <h2>Bienvenido a Floridulce</h2>
+        <p>
+            Administra los pedidos, consulta su estado y lleva
+            un mejor control de las operaciones del negocio.
+        </p>
+
+        <a href="registrar.html" class="boton">
+            Registrar nuevo pedido
+        </a>
+    </section>
+
+    <section class="resumen">
+        <h2>Resumen de pedidos</h2>
+
+        <div class="tarjetas">
+            <div class="tarjeta">
+                <h3>Total de pedidos</h3>
+                <p id="totalPedidos">0</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Pendientes</h3>
+                <p id="pedidosPendientes">0</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>En preparación</h3>
+                <p id="pedidosPreparacion">0</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Entregados</h3>
+                <p id="pedidosEntregados">0</p>
+            </div>
         </div>
-    </header>
+    </section>
 
-    <nav class="menu">
-        <a href="index.html" class="activo">Inicio</a>
-        <a href="registrar.html">Registrar pedido</a>
-        <a href="pedidos.html">Consultar pedidos</a>
-    </nav>
+    <section class="accesos">
+        <h2>Accesos rápidos</h2>
 
-    <main class="contenedor">
-        <section class="bienvenida">
-            <h2>Bienvenido a Floridulce</h2>
-            <p>
-                Administra los pedidos, consulta su estado y lleva
-                un mejor control de las operaciones del negocio.
-            </p>
-
-            <a href="registrar.html" class="boton">
-                Registrar nuevo pedido
+        <div class="tarjetas">
+            <a href="registrar.html" class="tarjeta acceso">
+                <h3>Registrar pedido</h3>
+                <p>Agregar un nuevo pedido al sistema.</p>
             </a>
-        </section>
 
-        <section class="resumen">
-            <h2>Resumen de pedidos</h2>
+            <a href="pedidos.html" class="tarjeta acceso">
+                <h3>Consultar pedidos</h3>
+                <p>Visualizar, editar y administrar pedidos.</p>
+            </a>
 
-            <div class="tarjetas">
-                <div class="tarjeta">
-                    <h3>Total de pedidos</h3>
-                    <p id="totalPedidos">0</p>
-                </div>
+            <a href="login.html" class="tarjeta acceso">
+                <h3>Área del propietario</h3>
+                <p>Consultar pagos y reportes financieros.</p>
+            </a>
+        </div>
+    </section>
+</main>
 
-                <div class="tarjeta">
-                    <h3>Pendientes</h3>
-                    <p id="pedidosPendientes">0</p>
-                </div>
-
-                <div class="tarjeta">
-                    <h3>En preparación</h3>
-                    <p id="pedidosPreparacion">0</p>
-                </div>
-
-                <div class="tarjeta">
-                    <h3>Entregados</h3>
-                    <p id="pedidosEntregados">0</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="accesos">
-            <h2>Accesos rápidos</h2>
-
-            <div class="tarjetas">
-                <a href="registrar.html" class="tarjeta acceso">
-                    <h3>Registrar pedido</h3>
-                    <p>Agregar un nuevo pedido al sistema.</p>
-                </a>
-
-                <a href="pedidos.html" class="tarjeta acceso">
-                    <h3>Consultar pedidos</h3>
-                    <p>Visualizar, editar y administrar pedidos.</p>
-                </a>
-            </div>
-        </section>
-    </main>
-
-    <footer>
-        <p>Floridulce © 2026 - Sistema de gestión de pedidos</p>
-    </footer>
+<footer>
+    <p>Floridulce © 2026 - Sistema de gestión de pedidos</p>
+</footer>
 
 </body>
 </html>
