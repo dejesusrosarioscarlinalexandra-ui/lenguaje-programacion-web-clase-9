@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Floridulce | Catálogo de arreglos</title>
+    <link rel="stylesheet" href="./src/style.css">
+    <script src="./src/main.js" defer></script>
+</head>
+
+<body data-page="catalogo">
+
+<header class="encabezado">
+    <div class="contenedor-header">
+        <h1>Floridulce</h1>
+        <p>Administración del catálogo de arreglos florales</p>
+    </div>
+</header>
+
+<nav class="menu">
+    <a href="index.html">Inicio</a>
+    <a href="registrar.html">Registrar pedido</a>
+    <a href="pedidos.html">Consultar pedidos</a>
+    <a href="catalogo.html" class="activo">Catálogo</a>
+    <a href="pagos.html">Control de pagos</a>
+    <a href="finanzas.html">Finanzas</a>
+    <button type="button" class="boton-pequeno cancelar" id="cerrarSesion">
+        Cerrar sesión
+    </button>
+</nav>
+
+<main class="contenedor">
+
+    <section class="formulario-contenedor">
+        <h2>Registrar arreglo floral</h2>
+
+        <p>
+            Agrega los arreglos disponibles, indicando su precio de venta
+            y el costo de elaboración.
+        </p>
+
+        <form id="formularioArreglo">
+
+            <div class="grupo">
+                <label for="nombreArreglo">Nombre del arreglo</label>
+                <input
+                    type="text"
+                    id="nombreArreglo"
+                    placeholder="Ej. Ramo de 12 rosas"
+                    required
+                >
+            </div>
+
+            <div class="grupo">
+                <label for="descripcionArreglo">Descripción</label>
+                <textarea
+                    id="descripcionArreglo"
+                    placeholder="Describe el arreglo floral"
+                    rows="3"
+                ></textarea>
+            </div>
+
+            <div class="grupo">
+                <label for="precioArreglo">Precio de venta (RD$)</label>
+                <input
+                    type="number"
+                    id="precioArreglo"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="Ej. 2500"
+                    required
+                >
+            </div>
+
+            <div class="grupo">
+                <label for="costoArreglo">Costo de elaboración (RD$)</label>
+                <input
+                    type="number"
+                    id="costoArreglo"
+                    min="0"
+                    step="0.01"
+                    placeholder="Ej. 1200"
+                    required
+                >
+            </div>
+
+            <div class="botones-formulario">
+                <button
+                    type="submit"
+                    class="boton"
+                    id="botonGuardarArreglo"
+                >
+                    Guardar arreglo
+                </button>
+
+                <button
+                    type="reset"
+                    class="boton boton-secundario"
+                >
+                    Limpiar
+                </button>
+            </div>
+
+        </form>
+    </section>
+
+    <section class="seccion-pedidos">
+        <h2>Arreglos registrados</h2>
+
+        <p>
+            Consulta, modifica o desactiva los arreglos del catálogo.
+        </p>
+
+        <div class="tabla-contenedor">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Precio de venta</th>
+                        <th>Costo de elaboración</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tablaCatalogo"></tbody>
+            </table>
+        </div>
+
+        <p id="mensajeCatalogoVacio" class="mensaje-vacio" hidden>
+            Todavía no hay arreglos registrados.
+        </p>
+    </section>
+
+</main>
+
+<footer>
+    <p>Floridulce © 2026 - Sistema de gestión de pedidos</p>
+</footer>
+
+</body>
+</html>

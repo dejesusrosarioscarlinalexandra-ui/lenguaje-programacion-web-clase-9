@@ -21,6 +21,7 @@
     <a href="index.html">Inicio</a>
     <a href="registrar.html">Registrar pedido</a>
     <a href="pedidos.html">Consultar pedidos</a>
+    <a href="catalogo.html">Catalogo</a>
     <a href="pagos.html">Control de pagos</a>
     <a href="finanzas.html" class="activo">Finanzas</a>
     <button type="button" class="boton-pequeno cancelar" id="cerrarSesion">Cerrar sesión</button>
@@ -28,14 +29,43 @@
 
 <main class="contenedor">
 
-    <section class="seccion-pedidos">
-        <h2>Resumen financiero</h2>
-        <p>Consulta los ingresos recibidos y los resultados de los pedidos entregados durante cada mes.</p>
+ <section class="tarjeta">
+    <h2>Consulta de resultados financieros</h2>
 
-        <div class="grupo">
-            <label for="filtroFinanzas">Seleccionar mes</label>
-            <input type="month" id="filtroFinanzas">
+    <div class="grupo-formulario">
+        <label for="tipoConsultaFinanzas">
+            Tipo de consulta
+        </label>
+
+        <select id="tipoConsultaFinanzas">
+            <option value="mensual">Consulta mensual</option>
+            <option value="diaria">Consulta diaria</option>
+            <option value="periodo">Período personalizado</option>
+        </select>
+    </div>
+
+    <div class="grupo-formulario" id="grupoFiltroMensual">
+        <label for="filtroFinanzas">Seleccionar mes</label>
+        <input type="month" id="filtroFinanzas">
+    </div>
+
+    <div class="grupo-formulario" id="grupoFiltroDiario" hidden>
+        <label for="fechaFinanzas">Seleccionar día</label>
+        <input type="date" id="fechaFinanzas">
+    </div>
+
+    <div id="grupoFiltroPeriodo" hidden>
+        <div class="grupo-formulario">
+            <label for="fechaInicioFinanzas">Fecha inicial</label>
+            <input type="date" id="fechaInicioFinanzas">
         </div>
+
+        <div class="grupo-formulario">
+            <label for="fechaFinPeriodo">Fecha final</label>
+            <input type="date" id="fechaFinPeriodo">
+        </div>
+    </div>
+</section>
 
         <div class="resumen-financiero">
 

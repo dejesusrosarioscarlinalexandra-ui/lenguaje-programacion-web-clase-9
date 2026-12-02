@@ -46,15 +46,25 @@
                 <p id="totalPedidos">0</p>
             </div>
 
-            <div class="tarjeta">
-                <h3>Pendientes</h3>
-                <p id="pedidosPendientes">0</p>
-            </div>
+            <div class="tarjeta"
+     id="tarjetaPendientes"
+     role="button"
+     tabindex="0"
+     style="cursor: pointer;">
 
-            <div class="tarjeta">
-                <h3>En preparación</h3>
-                <p id="pedidosPreparacion">0</p>
-            </div>
+    <h3>Pendientes</h3>
+    <p id="pedidosPendientes">0</p>
+</div>
+
+            <div class="tarjeta"
+     id="tarjetaPreparacion"
+     role="button"
+     tabindex="0"
+     style="cursor: pointer;">
+
+    <h3>En preparación</h3>
+    <p id="pedidosPreparacion">0</p>
+</div>
 
             <div class="tarjeta">
                 <h3>Entregados</h3>
@@ -62,6 +72,34 @@
             </div>
         </div>
     </section>
+
+      <section class="seccion-pedidos" id="detalleEstados" hidden>
+
+    <h2 id="tituloDetalleEstados">
+        Pedidos
+    </h2>
+
+    <div class="tabla-contenedor">
+        <table>
+            <thead>
+                <tr>
+                    <th>Número</th>
+                    <th>Cliente</th>
+                    <th>Fecha de entrega</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody id="tablaResumenEstados"></tbody>
+        </table>
+    </div>
+
+    <p id="mensajeEstadosVacio" class="mensaje-vacio" hidden>
+        No hay pedidos en este estado.
+    </p>
+
+</section>
 
     <section class="accesos">
         <h2>Accesos rápidos</h2>
