@@ -75,6 +75,10 @@ function obtenerPagado(pedido) {
 }
 
 function obtenerSaldo(pedido) {
+    if (pedido.estado === "Cancelado") {
+        return 0;
+    }
+
     return Math.max(0, Number(pedido.total) - obtenerPagado(pedido));
 }
 
@@ -90,8 +94,7 @@ function actualizarEstadoPago(pedido) {
         pedido.estadoPago = "Pendiente";
     }
 }
-
-function registrarMovimientoPago(pedido, monto, metodo, fecha, nota) {
+async function registrarMovimientoPago(pedido, monto, metodo, fecha, nota) {
     const nuevoPago = {
         id: Date.now().toString() + Math.random().toString(16).slice(2),
         pedidoId: pedido.id,
@@ -108,8 +111,64 @@ function registrarMovimientoPago(pedido, monto, metodo, fecha, nota) {
 
     actualizarEstadoPago(pedido);
     guardarPedidos();
+
+    // Actualizar el pedido en el backend.
+try {
+    const respuestaPedido = await fetch(
+        `http://localhost:3000/api/pedidos/${encodeURIComponent(pedido.id)}`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(pedido)
+        }
+    );
+
+    if (!respuestaPedido.ok) {
+        throw new Error("No se pudo actualizar el pedido en Express.");
+    }
+
+    console.log("Pedido actualizado en el backend:", pedido);
+
+} catch (error) {
+    console.error(
+        "Error al actualizar el pedido en Express:",
+        error
+    );
 }
 
+    // Enviar el pago al backend.
+    try {
+        const respuesta = await fetch(
+            "http://localhost:3000/api/pagos",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(nuevoPago)
+            }
+        );
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            console.error(
+                "No se pudo enviar el pago al backend:",
+                resultado.mensaje
+            );
+        } else {
+            console.log("Pago enviado al backend:", resultado.pago);
+        }
+
+    } catch (error) {
+        console.error(
+            "Error al conectar con el backend:",
+            error
+        );
+    }
+}
 // ======================================
 // ADAPTAR PEDIDOS ANTERIORES
 // ======================================
@@ -269,7 +328,9 @@ function obtenerArreglo(id) {
 // PÁGINA DE REGISTRO DE PEDIDOS
 // ======================================
 
-function configurarFormulario() {
+
+    function configurarFormulario() {
+
     const formulario = document.getElementById("formularioPedido");
 
     if (!formulario) return;
@@ -305,6 +366,17 @@ function configurarFormulario() {
 
     llenarSelectorArreglos(pedidoEditar);
 
+    // La empleada no puede editar pedidos que ya están cancelados.
+if (
+    pedidoEditar &&
+    pedidoEditar.estado === "Cancelado" &&
+    !esPropietario()
+) {
+    alert("Solamente la propietaria puede administrar pedidos cancelados.");
+    window.location.href = "pedidos.html";
+    return;
+}
+
     if (pedidoEditar) {
         titulo.textContent = "Editar pedido " + pedidoEditar.numero;
         botonGuardar.textContent = "Actualizar pedido";
@@ -320,6 +392,37 @@ function configurarFormulario() {
                 elemento.value = pedidoEditar[campo];
             }
         });
+
+        // Recuperar el arreglo que tenía seleccionado el pedido.
+const selectorArregloEditar = document.getElementById("arreglo");
+
+if (selectorArregloEditar) {
+    const arregloGuardado = catalogo.find(
+        arreglo =>
+            arreglo.id === pedidoEditar.arregloId ||
+            arreglo.nombre === pedidoEditar.arreglo
+    );
+
+    if (arregloGuardado) {
+        selectorArregloEditar.value = arregloGuardado.id;
+    } else if (pedidoEditar.arregloId) {
+        selectorArregloEditar.value = pedidoEditar.arregloId;
+    }
+}
+
+         // Solo la propietaria puede seleccionar Cancelado.
+const selectorEstado = document.getElementById("estado");
+
+if (selectorEstado && !esPropietario()) {
+    const opcionCancelado = Array.from(
+        selectorEstado.options
+    ).find(opcion => opcion.value === "Cancelado");
+
+    if (opcionCancelado) {
+        opcionCancelado.remove();
+    }
+
+}
 
         document.getElementById("precio").value = pedidoEditar.precio;
         document.getElementById("costo").value = pedidoEditar.costo || 0;
@@ -393,7 +496,7 @@ function configurarFormulario() {
     actualizarTotal();
     actualizarCampoAbono();
 
-    formulario.addEventListener("submit", function(evento) {
+formulario.addEventListener("submit", async function(evento) {
         evento.preventDefault();
 
         const datos = {};
@@ -405,6 +508,12 @@ function configurarFormulario() {
                 datos[campo] = elemento.value.trim();
             }
         });
+
+        // Impedir que la empleada cancele un pedido desde el formulario.
+if (!esPropietario() && datos.estado === "Cancelado") {
+    alert("Solamente la propietaria puede cancelar pedidos.");
+    return;
+}
 
         const precio = Number(datos.precio);
         const descuento = Number(datos.descuento);
@@ -503,6 +612,40 @@ function configurarFormulario() {
             pedidos.push(nuevoPedido);
             guardarPedidos();
 
+            // Enviar una copia del pedido al backend.
+            try {
+                const respuesta = await fetch(
+                    "http://localhost:3000/api/pedidos",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(nuevoPedido)
+                    }
+                );
+
+                const resultado = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    console.error(
+                        "No se pudo enviar el pedido:",
+                        resultado.mensaje
+                    );
+                } else {
+                    console.log(
+                        "Pedido enviado al backend:",
+                        resultado.pedido
+                    );
+                }
+
+            } catch (error) {
+                console.error(
+                    "Error al conectar con el backend:",
+                    error
+                );
+            }
+
             if (montoInicial > 0) {
                 registrarMovimientoPago(
                     nuevoPedido,
@@ -558,10 +701,55 @@ if (!mismoArreglo && arregloNuevo) {
                 metodoPago: pedidos[indice].metodoPago
             };
 
-            actualizarEstadoPago(pedidos[indice]);
-            guardarPedidos();
+           actualizarEstadoPago(pedidos[indice]);
+guardarPedidos();
 
-            alert("El pedido se actualizó correctamente.");
+// Enviar los cambios del pedido al backend.
+try {
+    let respuesta = await fetch (
+        `http://localhost:3000/api/pedidos/${encodeURIComponent(idEditar)}`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(pedidos[indice])
+        }
+    );
+
+    // Si el pedido todavía no existe en el backend,
+    // registrarlo para mantenerlo sincronizado.
+    if (respuesta.status === 404) {
+        respuesta = await fetch(
+            "http://localhost:3000/api/pedidos",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(pedidos[indice])
+            }
+        );
+    }
+
+    if (!respuesta.ok) {
+        const resultado = await respuesta.json();
+
+        console.error(
+            "No se pudo actualizar el pedido en el backend:",
+            resultado.mensaje
+        );
+    }
+
+} catch (error) {
+    console.error(
+        "Error al actualizar el pedido en el backend:",
+        error
+    );
+}
+
+alert("El pedido se actualizó correctamente.");
+
         }
 
         window.location.href = "pedidos.html";
@@ -594,8 +782,7 @@ if (!mismoArreglo && arregloNuevo) {
 // ======================================
 // PÁGINA DE CONSULTA DE PEDIDOS
 // ======================================
-
- function cargarPedidos() {
+function cargarPedidos() {
     const tabla = document.getElementById("tablaPedidos");
 
     if (!tabla) return;
@@ -661,6 +848,17 @@ if (!mismoArreglo && arregloNuevo) {
                 `;
             }
 
+            // El botón de cancelar solamente aparece para la propietaria.
+            const botonCancelar = esPropietario()
+                ? `
+                    <button class="boton-pequeno cancelar"
+                        data-accion="cancelar"
+                        data-id="${escapar(pedido.id)}">
+                        Cancelar
+                    </button>
+                `
+                : "";
+
             fila.innerHTML = `
                 <td>${escapar(pedido.numero)}</td>
                 <td>${escapar(pedido.cliente)}</td>
@@ -686,11 +884,7 @@ if (!mismoArreglo && arregloNuevo) {
                             Editar
                         </button>
 
-                        <button class="boton-pequeno cancelar"
-                            data-accion="cancelar"
-                            data-id="${escapar(pedido.id)}">
-                            Cancelar
-                        </button>
+                        ${botonCancelar}
 
                     </div>
                 </td>
@@ -724,7 +918,7 @@ if (!mismoArreglo && arregloNuevo) {
 
     buscador.addEventListener("input", mostrarPedidos);
 
-    tabla.addEventListener("click", function(evento) {
+    tabla.addEventListener("click", async function(evento) {
         const boton = evento.target.closest("button[data-accion]");
 
         if (!boton) return;
@@ -750,6 +944,13 @@ if (!mismoArreglo && arregloNuevo) {
         }
 
         if (accion === "cancelar") {
+
+            // Protección: solamente la propietaria puede cancelar.
+            if (!esPropietario()) {
+                alert("Solamente la propietaria puede cancelar pedidos.");
+                return;
+            }
+
             if (pedido.estado === "Cancelado") {
                 alert("Este pedido ya está cancelado.");
                 return;
@@ -761,17 +962,98 @@ if (!mismoArreglo && arregloNuevo) {
             );
 
             if (confirmar) {
-                pedido.estado = "Cancelado";
+    pedido.estado = "Cancelado";
 
-                guardarPedidos();
-                mostrarPedidos();
+    // Guardar la cancelación en el navegador.
+    guardarPedidos();
+    mostrarPedidos();
 
-                alert("El pedido fue cancelado.");
+    // Enviar la cancelación al backend.
+    try {
+        let respuesta = await fetch(
+            `http://localhost:3000/api/pedidos/${encodeURIComponent(id)}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(pedido)
             }
+        );
+
+        // Si el pedido todavía no existe en Express,
+        // registrarlo con su estado actual.
+        if (respuesta.status === 404) {
+            respuesta = await fetch(
+                "http://localhost:3000/api/pedidos",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(pedido)
+                }
+            );
+        }
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudo actualizar el pedido en el backend.");
+        }
+
+    } catch (error) {
+        console.error(
+            "Error al enviar la cancelación al backend:",
+            error
+        );
+    }
+
+    alert("El pedido fue cancelado.");
+}
         }
     });
 
+   // Mostrar primero los pedidos guardados en el navegador.
     mostrarPedidos();
+
+    // Consultar los pedidos guardados en el backend.
+    async function consultarPedidosBackend() {
+        try {
+            const respuesta = await fetch(
+                "http://localhost:3000/api/pedidos"
+            );
+
+            if (!respuesta.ok) {
+                throw new Error("No se pudieron consultar los pedidos.");
+            }
+
+            const pedidosBackend = await respuesta.json();
+
+            // Incorporar solamente los pedidos que todavía no existen.
+            pedidosBackend.forEach(pedidoBackend => {
+                const yaExiste = pedidos.some(
+                    pedido => pedido.id === pedidoBackend.id
+                );
+
+                if (!yaExiste) {
+                    pedidos.push(pedidoBackend);
+                }
+            });
+
+            // Guardar los pedidos incorporados.
+            guardarPedidos();
+
+            // Actualizar la tabla.
+            mostrarPedidos();
+
+        } catch (error) {
+            console.error(
+                "No se pudieron consultar los pedidos del backend:",
+                error
+            );
+        }
+    }
+
+    consultarPedidosBackend();
 }
 // ======================================
 // DETALLES DEL PEDIDO
@@ -848,6 +1130,12 @@ function configurarLogin() {
 
     if (!formulario) return;
 
+    // Si ya hay una sesión activa, no pedir las credenciales otra vez.
+    if (esPropietario()) {
+        window.location.href = "finanzas.html";
+        return;
+    }
+
     formulario.addEventListener("submit", function(evento) {
         evento.preventDefault();
 
@@ -873,11 +1161,30 @@ function cerrarSesion() {
     window.location.href = "login.html";
 }
 
+function mostrarCerrarSesionEnPaginasOperativas() {
+    if (!esPropietario()) return;
+
+    const menu = document.querySelector(".menu");
+
+    if (!menu || document.getElementById("cerrarSesion")) {
+        return;
+    }
+
+    const enlace = document.createElement("a");
+
+    enlace.href = "#";
+    enlace.id = "cerrarSesion";
+    enlace.textContent = "Cerrar sesión";
+
+    menu.appendChild(enlace);
+}
+
 // ======================================
 // PÁGINA DE PAGOS
 // ======================================
 
 function cargarPagos() {
+    console.log("PRUEBA: se ejecutó cargarPagos");
     const formulario = document.getElementById("formularioPago");
 
     if (!formulario) return;
@@ -977,7 +1284,7 @@ function cargarPagos() {
 
     selector.addEventListener("change", mostrarResumen);
 
-    formulario.addEventListener("submit", function(evento) {
+    formulario.addEventListener("submit", async function(evento) {
         evento.preventDefault();
 
         const pedido = pedidos.find(p => p.id === selector.value);
@@ -1008,7 +1315,7 @@ function cargarPagos() {
             return;
         }
 
-        registrarMovimientoPago(pedido, monto, metodo, fecha, nota);
+        await registrarMovimientoPago(pedido, monto, metodo, fecha, nota);
 
         alert("El pago se registró correctamente.");
 
@@ -1023,6 +1330,84 @@ function cargarPagos() {
     llenarPedidos();
     mostrarResumen();
     mostrarHistorial();
+
+    // Sincronizar los pagos del navegador con el backend.
+async function consultarPedidosBackend() {
+    try {
+        // Consultar los pedidos que existen en Express.
+        const respuesta = await fetch(
+            "http://localhost:3000/api/pedidos"
+        );
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron consultar los pedidos.");
+        }
+
+        const pedidosBackend = await respuesta.json();
+
+        // Enviar a Express los pedidos que están en el navegador
+        // pero todavía no existen en el servidor.
+        for (const pedido of pedidos) {
+            const yaExiste = pedidosBackend.some(
+                pedidoBackend => pedidoBackend.id === pedido.id
+            );
+
+            if (!yaExiste) {
+                const registro = await fetch(
+                    "http://localhost:3000/api/pedidos",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(pedido)
+                    }
+                );
+
+                if (!registro.ok) {
+                    throw new Error(
+                        "No se pudo sincronizar el pedido " + pedido.numero
+                    );
+                }
+            }
+        }
+
+        // Consultar nuevamente los pedidos de Express.
+        const respuestaFinal = await fetch(
+            "http://localhost:3000/api/pedidos"
+        );
+
+        if (!respuestaFinal.ok) {
+            throw new Error("No se pudieron recuperar los pedidos.");
+        }
+
+        const pedidosActualizados = await respuestaFinal.json();
+
+        // Incorporar los pedidos que falten en el navegador.
+        pedidosActualizados.forEach(pedidoBackend => {
+            const yaExiste = pedidos.some(
+                pedido => pedido.id === pedidoBackend.id
+            );
+
+            if (!yaExiste) {
+                pedidos.push(pedidoBackend);
+            }
+        });
+
+        guardarPedidos();
+        mostrarPedidos();
+
+        console.log("Pedidos sincronizados correctamente.");
+
+    } catch (error) {
+        console.error(
+            "No se pudieron sincronizar los pedidos:",
+            error
+        );
+    }
+}
+
+    consultarPagosBackend();
 }
 // ======================================
 // PÁGINA DE FINANZAS
@@ -1101,8 +1486,9 @@ function cargarFinanzas() {
             return;
         }
 
-        // 1. DINERO RECIBIDO:
-        // Se cuenta según el día en que realmente se recibió cada pago.
+        // 1. PAGOS RECIBIDOS
+        // Se cuentan por la fecha en que se recibió el dinero.
+        // No importa si el pedido está pendiente o entregado.
 
         const pagosDelPeriodo = pagos.filter(pago =>
             String(pago.fecha).substring(0, 10) >= fechaDesde &&
@@ -1114,10 +1500,27 @@ function cargarFinanzas() {
             0
         );
 
-        // 2. VENTAS:
-        // Se cuentan según el día en que se registró el pedido.
-        // No importa si está pendiente, en preparación o entregado.
-        // Los pedidos cancelados no se incluyen.
+        // 2. DINERO RETENIDO DE PEDIDOS CANCELADOS
+
+        const pedidosCancelados = pedidos.filter(
+            pedido => pedido.estado === "Cancelado"
+        );
+
+        const idsPedidosCancelados = pedidosCancelados.map(
+            pedido => String(pedido.id)
+        );
+
+        const dineroCancelados = pagosDelPeriodo
+            .filter(pago =>
+                idsPedidosCancelados.includes(String(pago.pedidoId))
+            )
+            .reduce(
+                (suma, pago) => suma + Number(pago.monto || 0),
+                0
+            );
+
+        // 3. PEDIDOS REGISTRADOS EN EL PERÍODO
+        // Se incluyen todos los estados, excepto Cancelado.
 
         const pedidosDelPeriodo = pedidos.filter(pedido => {
             const fechaVenta = pedido.fechaRegistro
@@ -1131,26 +1534,35 @@ function cargarFinanzas() {
             );
         });
 
-        // 3. TOTAL DE VENTAS.
+        // 4. TOTAL DE VENTAS
 
         const ventas = pedidosDelPeriodo.reduce(
             (suma, pedido) => suma + Number(pedido.total || 0),
             0
         );
 
-        // 4. COSTOS DE ELABORACIÓN DE ESAS VENTAS.
+        // 5. COSTOS DE ELABORACIÓN
 
         const costos = pedidosDelPeriodo.reduce(
             (suma, pedido) => suma + Number(pedido.costo || 0),
             0
         );
 
-        // 5. GANANCIA O PÉRDIDA ESTIMADA.
+        // 6. GANANCIA O PÉRDIDA
 
         const resultado = ventas - costos;
 
         document.getElementById("ingresosFinanzas").textContent =
             formatoDinero(ingresos);
+
+        const dineroCanceladosElemento = document.getElementById(
+            "dineroCanceladosFinanzas"
+        );
+
+        if (dineroCanceladosElemento) {
+            dineroCanceladosElemento.textContent =
+                formatoDinero(dineroCancelados);
+        }
 
         document.getElementById("ventasFinanzas").textContent =
             formatoDinero(ventas);
@@ -1175,7 +1587,7 @@ function cargarFinanzas() {
         document.getElementById("cantidadEntregados").textContent =
             pedidosDelPeriodo.length;
 
-        // 6. MOSTRAR LAS VENTAS REGISTRADAS EN EL PERÍODO.
+        // 7. MOSTRAR LOS PEDIDOS REGISTRADOS
 
         tabla.innerHTML = "";
 
@@ -1288,7 +1700,7 @@ function cargarCatalogo() {
         }
     }
 
-    formulario.addEventListener("submit", function(evento) {
+    formulario.addEventListener("submit",async function(evento) {
         evento.preventDefault();
 
         const precioValor = Number(precio.value);
@@ -1327,6 +1739,44 @@ function cargarCatalogo() {
             arreglo.precio = precioValor;
             arreglo.costo = costoValor;
 
+            // Enviar los cambios del arreglo al backend.
+            try {
+                let respuesta = await fetch(
+                    `http://localhost:3000/api/catalogo/${encodeURIComponent(idEditar)}`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(arreglo)
+                    }
+                );
+
+                // Si todavía no existe en Express, registrarlo.
+                if (respuesta.status === 404) {
+                    respuesta = await fetch(
+                        "http://localhost:3000/api/catalogo",
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(arreglo)
+                        }
+                    );
+                }
+
+                if (!respuesta.ok) {
+                    throw new Error("No se pudo actualizar el arreglo.");
+                }
+
+            } catch (error) {
+                console.error(
+                    "Error al actualizar el arreglo en el backend:",
+                    error
+                );
+            }
+
             alert("El arreglo se actualizó correctamente.");
         } else {
             catalogo.push({
@@ -1338,6 +1788,39 @@ function cargarCatalogo() {
                 activo: true
             });
 
+            // Enviar el nuevo arreglo al backend.
+            try {
+                const nuevoArreglo = catalogo[catalogo.length - 1];
+
+                const respuesta = await fetch(
+                    "http://localhost:3000/api/catalogo",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(nuevoArreglo)
+                    }
+                );
+
+                const resultado = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    throw new Error(resultado.mensaje);
+                }
+
+                console.log(
+                    "Arreglo enviado al backend:",
+                    resultado.arreglo
+                );
+
+            } catch (error) {
+                console.error(
+                    "Error al enviar el arreglo al backend:",
+                    error
+                );
+            }
+
             alert("El arreglo se agregó correctamente.");
         }
 
@@ -1346,7 +1829,7 @@ function cargarCatalogo() {
         mostrarCatalogo();
     });
 
-    tabla.addEventListener("click", function(evento) {
+    tabla.addEventListener("click", async function(evento) {
         const boton = evento.target.closest("button[data-accion]");
 
         if (!boton) return;
@@ -1369,15 +1852,127 @@ function cargarCatalogo() {
                 "Actualizar arreglo";
         }
 
-        if (accion === "estado") {
+      if (accion === "estado") {
             arreglo.activo = arreglo.activo === false;
 
             guardarCatalogo();
             mostrarCatalogo();
+
+            // Enviar el cambio de estado al backend.
+            try {
+                let respuesta = await fetch(
+                    `http://localhost:3000/api/catalogo/${encodeURIComponent(id)}`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(arreglo)
+                    }
+                );
+
+                // Si el arreglo no existe en Express, registrarlo.
+                if (respuesta.status === 404) {
+                    respuesta = await fetch(
+                        "http://localhost:3000/api/catalogo",
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(arreglo)
+                        }
+                    );
+                }
+
+                if (!respuesta.ok) {
+                    throw new Error("No se pudo actualizar el estado del arreglo.");
+                }
+
+                console.log("Estado del arreglo actualizado en el backend.");
+
+            } catch (error) {
+                console.error(
+                    "Error al actualizar el estado del arreglo:",
+                    error
+                );
+            }
         }
+
     });
 
+    // Sincronizar los arreglos del navegador con el backend.
+    async function sincronizarCatalogoBackend() {
+        try {
+            // Enviar al backend los arreglos que ya existen.
+            for (const arreglo of catalogo) {
+                let respuesta = await fetch(
+                    `http://localhost:3000/api/catalogo/${encodeURIComponent(arreglo.id)}`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(arreglo)
+                    }
+                );
+
+                // Si todavía no existe, registrarlo.
+                if (respuesta.status === 404) {
+                    respuesta = await fetch(
+                        "http://localhost:3000/api/catalogo",
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(arreglo)
+                        }
+                    );
+                }
+
+                if (!respuesta.ok) {
+                    throw new Error("No se pudo sincronizar un arreglo.");
+                }
+            }
+
+            // Consultar los arreglos del backend.
+            const respuesta = await fetch(
+                "http://localhost:3000/api/catalogo"
+            );
+
+            if (!respuesta.ok) {
+                throw new Error("No se pudo consultar el catálogo.");
+            }
+
+            const catalogoBackend = await respuesta.json();
+
+            // Incorporar los arreglos que todavía no existen.
+            catalogoBackend.forEach(arregloBackend => {
+                const yaExiste = catalogo.some(
+                    arreglo => arreglo.id === arregloBackend.id
+                );
+
+                if (!yaExiste) {
+                    catalogo.push(arregloBackend);
+                }
+            });
+
+            guardarCatalogo();
+            mostrarCatalogo();
+
+            console.log("Catálogo sincronizado con el backend.");
+
+        } catch (error) {
+            console.error(
+                "Error al sincronizar el catálogo:",
+                error
+            );
+        }
+    }
+
     mostrarCatalogo();
+    sincronizarCatalogoBackend();
 }
 
 // ======================================
