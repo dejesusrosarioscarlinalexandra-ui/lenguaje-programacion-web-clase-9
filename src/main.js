@@ -106,39 +106,7 @@ async function registrarMovimientoPago(pedido, monto, metodo, fecha, nota) {
         nota: nota || ""
     };
 
-    pagos.push(nuevoPago);
-    guardarPagos();
-
-    actualizarEstadoPago(pedido);
-    guardarPedidos();
-
-    // Actualizar el pedido en el backend.
-try {
-    const respuestaPedido = await fetch(
-        `http://localhost:3000/api/pedidos/${encodeURIComponent(pedido.id)}`,
-        {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(pedido)
-        }
-    );
-
-    if (!respuestaPedido.ok) {
-        throw new Error("No se pudo actualizar el pedido en Express.");
-    }
-
-    console.log("Pedido actualizado en el backend:", pedido);
-
-} catch (error) {
-    console.error(
-        "Error al actualizar el pedido en Express:",
-        error
-    );
-}
-
-    // Enviar el pago al backend.
+    // Primero registrar el pago en Supabase.
     try {
         const respuesta = await fetch(
             "http://localhost:3000/api/pagos",
@@ -154,20 +122,57 @@ try {
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
-            console.error(
-                "No se pudo enviar el pago al backend:",
-                resultado.mensaje
+            throw new Error(
+                resultado.mensaje || "No se pudo registrar el pago."
             );
-        } else {
-            console.log("Pago enviado al backend:", resultado.pago);
         }
 
+        // Utilizar el pago confirmado por Supabase.
+        pagos.push(resultado.pago);
+        guardarPagos();
+
     } catch (error) {
-        console.error(
-            "Error al conectar con el backend:",
-            error
+        console.error("Error al registrar el pago:", error);
+
+        alert(
+            "No se pudo registrar el pago en Supabase. Inténtalo nuevamente."
+        );
+
+        return false;
+    }
+
+    // Actualizar el estado de pago del pedido.
+    actualizarEstadoPago(pedido);
+    guardarPedidos();
+
+    // Guardar los cambios del pedido en el backend.
+    try {
+        const respuestaPedido = await fetch(
+            `http://localhost:3000/api/pedidos/${encodeURIComponent(pedido.id)}`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(pedido)
+            }
+        );
+
+        if (!respuestaPedido.ok) {
+            throw new Error("No se pudo actualizar el pedido.");
+        }
+
+        console.log("Pedido actualizado correctamente.");
+
+    } catch (error) {
+        console.error("Error al actualizar el pedido:", error);
+
+        alert(
+            "El pago quedó registrado, pero no se pudo actualizar el estado del pedido en el servidor."
         );
     }
+
+    return true;
 }
 // ======================================
 // ADAPTAR PEDIDOS ANTERIORES
@@ -329,11 +334,39 @@ function obtenerArreglo(id) {
 // ======================================
 
 
-    function configurarFormulario() {
+    async function configurarFormulario() {
 
     const formulario = document.getElementById("formularioPedido");
 
     if (!formulario) return;
+
+    // Consultar los arreglos actualizados desde Supabase.
+try {
+    const respuesta = await fetch(
+        "http://localhost:3000/api/catalogo"
+    );
+
+    if (!respuesta.ok) {
+        throw new Error("No se pudo consultar el catálogo.");
+    }
+
+    const catalogoActualizado = await respuesta.json();
+
+    if (!Array.isArray(catalogoActualizado)) {
+        throw new Error("La respuesta del catálogo no es válida.");
+    }
+
+    catalogo = catalogoActualizado;
+
+} catch (error) {
+    console.error("Error al cargar el catálogo:", error);
+
+    alert(
+        "No se pudo cargar el catálogo. Verifica que el servidor esté funcionando."
+    );
+
+    return;
+}
 
     const campos = [
         "arreglo",
@@ -454,10 +487,9 @@ if (selectorEstado && !esPropietario()) {
         campoPrecio.value = arreglo.precio;
         campoCosto.value = arreglo.costo;
 
-        if (campoDescripcion && arreglo.descripcion) {
-            campoDescripcion.value = arreglo.descripcion;
-        }
-
+        if (campoDescripcion) {
+    campoDescripcion.value = arreglo.descripcion || "";
+}
         actualizarTotal();
     });
 
@@ -895,7 +927,7 @@ function cargarPedidos() {
     }
 
     // Cambiar el estado directamente desde la tabla.
-    tabla.addEventListener("change", function(evento) {
+    tabla.addEventListener("change", async function(evento) {
         const selector = evento.target.closest(
             ".selector-estado-pedido"
         );
@@ -908,13 +940,44 @@ function cargarPedidos() {
 
         if (!pedido || pedido.estado === "Cancelado") return;
 
-        pedido.estado = selector.value;
+        const estadoAnterior = pedido.estado;
+const nuevoEstado = selector.value;
 
-        guardarPedidos();
-        mostrarPedidos();
+pedido.estado = nuevoEstado;
 
-        alert("El estado del pedido se actualizó correctamente.");
-    });
+try {
+    const respuesta = await fetch(
+        `http://localhost:3000/api/pedidos/${encodeURIComponent(pedido.id)}`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                estado: nuevoEstado
+            })
+        }
+    );
+
+    if (!respuesta.ok) {
+        throw new Error("No se pudo actualizar el estado en Supabase.");
+    }
+
+    guardarPedidos();
+    mostrarPedidos();
+
+    alert("El estado del pedido se actualizó correctamente.");
+
+} catch (error) {
+    pedido.estado = estadoAnterior;
+    mostrarPedidos();
+
+    console.error("Error al actualizar el estado:", error);
+
+    alert("No se pudo actualizar el estado. Inténtalo nuevamente.");
+}
+
+}); //Cierra el evento change
 
     buscador.addEventListener("input", mostrarPedidos);
 
@@ -1015,43 +1078,42 @@ function cargarPedidos() {
    // Mostrar primero los pedidos guardados en el navegador.
     mostrarPedidos();
 
-    // Consultar los pedidos guardados en el backend.
     async function consultarPedidosBackend() {
-        try {
-            const respuesta = await fetch(
-                "http://localhost:3000/api/pedidos"
-            );
+    try {
+        const respuesta = await fetch(
+            "http://localhost:3000/api/pedidos"
+        );
 
-            if (!respuesta.ok) {
-                throw new Error("No se pudieron consultar los pedidos.");
-            }
-
-            const pedidosBackend = await respuesta.json();
-
-            // Incorporar solamente los pedidos que todavía no existen.
-            pedidosBackend.forEach(pedidoBackend => {
-                const yaExiste = pedidos.some(
-                    pedido => pedido.id === pedidoBackend.id
-                );
-
-                if (!yaExiste) {
-                    pedidos.push(pedidoBackend);
-                }
-            });
-
-            // Guardar los pedidos incorporados.
-            guardarPedidos();
-
-            // Actualizar la tabla.
-            mostrarPedidos();
-
-        } catch (error) {
-            console.error(
-                "No se pudieron consultar los pedidos del backend:",
-                error
-            );
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron consultar los pedidos.");
         }
+
+        const pedidosBackend = await respuesta.json();
+
+        if (!Array.isArray(pedidosBackend)) {
+            throw new Error("La respuesta de pedidos no es válida.");
+        }
+
+        // Supabase será la fuente principal de los pedidos.
+        pedidos = pedidosBackend;
+
+        // Actualizar la copia local del navegador.
+        guardarPedidos();
+
+        // Mostrar los pedidos recibidos desde Supabase.
+        mostrarPedidos();
+
+    } catch (error) {
+        console.error(
+            "No se pudieron consultar los pedidos de Supabase:",
+            error
+        );
+
+        alert(
+            "No se pudieron actualizar los pedidos. Verifica tu conexión con el servidor."
+        );
     }
+}
 
     consultarPedidosBackend();
 }
@@ -1315,9 +1377,17 @@ function cargarPagos() {
             return;
         }
 
-        await registrarMovimientoPago(pedido, monto, metodo, fecha, nota);
+       const registrado = await registrarMovimientoPago(
+    pedido,
+    monto,
+    metodo,
+    fecha,
+    nota
+);
 
-        alert("El pago se registró correctamente.");
+if (!registrado) return;
+
+alert("El pago se registró correctamente.");
 
         formulario.reset();
         fechaPago.value = obtenerFechaActual();
@@ -1331,89 +1401,73 @@ function cargarPagos() {
     mostrarResumen();
     mostrarHistorial();
 
-    // Sincronizar los pagos del navegador con el backend.
-async function consultarPedidosBackend() {
-    try {
-        // Consultar los pedidos que existen en Express.
-        const respuesta = await fetch(
-            "http://localhost:3000/api/pedidos"
-        );
-
-        if (!respuesta.ok) {
-            throw new Error("No se pudieron consultar los pedidos.");
-        }
-
-        const pedidosBackend = await respuesta.json();
-
-        // Enviar a Express los pedidos que están en el navegador
-        // pero todavía no existen en el servidor.
-        for (const pedido of pedidos) {
-            const yaExiste = pedidosBackend.some(
-                pedidoBackend => pedidoBackend.id === pedido.id
+    // Consultar pedidos y pagos desde Supabase.
+    async function consultarDatosBackend() {
+        try {
+            // Consultar pedidos.
+            const respuestaPedidos = await fetch(
+                "http://localhost:3000/api/pedidos"
             );
 
-            if (!yaExiste) {
-                const registro = await fetch(
-                    "http://localhost:3000/api/pedidos",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(pedido)
-                    }
-                );
-
-                if (!registro.ok) {
-                    throw new Error(
-                        "No se pudo sincronizar el pedido " + pedido.numero
-                    );
-                }
+            if (!respuestaPedidos.ok) {
+                throw new Error("No se pudieron consultar los pedidos.");
             }
-        }
 
-        // Consultar nuevamente los pedidos de Express.
-        const respuestaFinal = await fetch(
-            "http://localhost:3000/api/pedidos"
-        );
+            const pedidosBackend = await respuestaPedidos.json();
 
-        if (!respuestaFinal.ok) {
-            throw new Error("No se pudieron recuperar los pedidos.");
-        }
-
-        const pedidosActualizados = await respuestaFinal.json();
-
-        // Incorporar los pedidos que falten en el navegador.
-        pedidosActualizados.forEach(pedidoBackend => {
-            const yaExiste = pedidos.some(
-                pedido => pedido.id === pedidoBackend.id
+            // Consultar pagos.
+            const respuestaPagos = await fetch(
+                "http://localhost:3000/api/pagos"
             );
 
-            if (!yaExiste) {
-                pedidos.push(pedidoBackend);
+            if (!respuestaPagos.ok) {
+                throw new Error("No se pudieron consultar los pagos.");
             }
-        });
 
-        guardarPedidos();
-        mostrarPedidos();
+            const pagosBackend = await respuestaPagos.json();
 
-        console.log("Pedidos sincronizados correctamente.");
+            if (
+                !Array.isArray(pedidosBackend) ||
+                !Array.isArray(pagosBackend)
+            ) {
+                throw new Error("La información recibida no es válida.");
+            }
 
-    } catch (error) {
-        console.error(
-            "No se pudieron sincronizar los pedidos:",
-            error
-        );
+            // Supabase será la fuente principal de los datos.
+            pedidos = pedidosBackend;
+            pagos = pagosBackend;
+
+            guardarPedidos();
+            guardarPagos();
+
+            // Actualizar la información de la página.
+            llenarPedidos();
+            mostrarResumen();
+            mostrarHistorial();
+
+            console.log("Pedidos y pagos consultados correctamente.");
+
+        } catch (error) {
+            console.error(
+                "Error al consultar los datos desde Supabase:",
+                error
+            );
+
+            alert(
+                "No se pudieron consultar los pedidos y pagos. Verifica el servidor."
+            );
+        }
     }
+
+    consultarDatosBackend();
+
 }
 
-    consultarPagosBackend();
-}
 // ======================================
 // PÁGINA DE FINANZAS
 // ======================================
 
-function cargarFinanzas() {
+async function cargarFinanzas() {
     const filtro = document.getElementById("filtroFinanzas");
     const tabla = document.getElementById("tablaFinanzas");
     const mensaje = document.getElementById("mensajeFinanzasVacio");
@@ -1629,13 +1683,38 @@ function cargarFinanzas() {
     fechaInicio.addEventListener("change", actualizarFinanzas);
     fechaFinal.addEventListener("change", actualizarFinanzas);
 
-    actualizarTipoConsulta();
+    // Consultar los pagos actuales desde Supabase.
+    try {
+        const respuesta = await fetch(
+            "http://localhost:3000/api/pagos"
+        );
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron consultar los pagos.");
+        }
+
+        const pagosBackend = await respuesta.json();
+
+        if (!Array.isArray(pagosBackend)) {
+            throw new Error("La información de pagos no es válida.");
+        }
+
+        // Reemplazar los pagos antiguos por los de Supabase.
+        pagos = pagosBackend;
+        guardarPagos();
+
+        actualizarTipoConsulta();
+
+    } catch (error) {
+        console.error("Error al consultar los pagos:", error);
+
+        alert("No se pudieron actualizar los pagos desde Supabase.");
+    }
 }
 // ======================================
 // ADMINISTRAR CATÁLOGO
 // ======================================
-
-function cargarCatalogo() {
+async function cargarCatalogo() {
     const formulario = document.getElementById("formularioArreglo");
 
     if (!formulario) return;
@@ -1646,8 +1725,22 @@ function cargarCatalogo() {
     const costo = document.getElementById("costoArreglo");
     const tabla = document.getElementById("tablaCatalogo");
     const mensaje = document.getElementById("mensajeCatalogoVacio");
+    const botonGuardar = document.getElementById("botonGuardarArreglo");
 
     let idEditar = null;
+
+    // Consultar el catálogo directamente desde Supabase mediante Express.
+    async function consultarCatalogo() {
+        const respuesta = await fetch("http://localhost:3000/api/catalogo");
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudo consultar el catálogo.");
+        }
+
+        catalogo = await respuesta.json();
+
+        mostrarCatalogo();
+    }
 
     function mostrarCatalogo() {
         tabla.innerHTML = "";
@@ -1693,14 +1786,12 @@ function cargarCatalogo() {
         formulario.reset();
         idEditar = null;
 
-        const boton = document.getElementById("botonGuardarArreglo");
-
-        if (boton) {
-            boton.textContent = "Guardar arreglo";
+        if (botonGuardar) {
+            botonGuardar.textContent = "Guardar arreglo";
         }
     }
 
-    formulario.addEventListener("submit",async function(evento) {
+    formulario.addEventListener("submit", async function(evento) {
         evento.preventDefault();
 
         const precioValor = Number(precio.value);
@@ -1729,104 +1820,77 @@ function cargarCatalogo() {
             if (!continuar) return;
         }
 
-        if (idEditar) {
-            const arreglo = catalogo.find(a => a.id === idEditar);
+        const datosArreglo = {
+            nombre: nombre.value.trim(),
+            descripcion: descripcion.value.trim(),
+            precio: precioValor,
+            costo: costoValor,
+            activo: true
+        };
 
-            if (!arreglo) return;
+        try {
+            let respuesta;
 
-            arreglo.nombre = nombre.value.trim();
-            arreglo.descripcion = descripcion.value.trim();
-            arreglo.precio = precioValor;
-            arreglo.costo = costoValor;
+            if (idEditar) {
+                const arregloActual = catalogo.find(
+                    arreglo => arreglo.id === idEditar
+                );
 
-            // Enviar los cambios del arreglo al backend.
-            try {
-                let respuesta = await fetch(
+                if (!arregloActual) {
+                    throw new Error("No se encontró el arreglo.");
+                }
+
+                datosArreglo.activo = arregloActual.activo !== false;
+
+                respuesta = await fetch(
                     `http://localhost:3000/api/catalogo/${encodeURIComponent(idEditar)}`,
                     {
                         method: "PUT",
                         headers: {
                             "Content-Type": "application/json"
                         },
-                        body: JSON.stringify(arreglo)
+                        body: JSON.stringify(datosArreglo)
                     }
                 );
-
-                // Si todavía no existe en Express, registrarlo.
-                if (respuesta.status === 404) {
-                    respuesta = await fetch(
-                        "http://localhost:3000/api/catalogo",
-                        {
-                            method: "POST",
-                            headers: {
-                                "Content-Type": "application/json"
-                            },
-                            body: JSON.stringify(arreglo)
-                        }
-                    );
-                }
 
                 if (!respuesta.ok) {
                     throw new Error("No se pudo actualizar el arreglo.");
                 }
 
-            } catch (error) {
-                console.error(
-                    "Error al actualizar el arreglo en el backend:",
-                    error
-                );
-            }
+                alert("El arreglo se actualizó correctamente.");
 
-            alert("El arreglo se actualizó correctamente.");
-        } else {
-            catalogo.push({
-                id: Date.now().toString(),
-                nombre: nombre.value.trim(),
-                descripcion: descripcion.value.trim(),
-                precio: precioValor,
-                costo: costoValor,
-                activo: true
-            });
+            } else {
+                datosArreglo.id = Date.now().toString();
 
-            // Enviar el nuevo arreglo al backend.
-            try {
-                const nuevoArreglo = catalogo[catalogo.length - 1];
-
-                const respuesta = await fetch(
+                respuesta = await fetch(
                     "http://localhost:3000/api/catalogo",
                     {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json"
                         },
-                        body: JSON.stringify(nuevoArreglo)
+                        body: JSON.stringify(datosArreglo)
                     }
                 );
 
-                const resultado = await respuesta.json();
-
                 if (!respuesta.ok) {
-                    throw new Error(resultado.mensaje);
+                    const resultado = await respuesta.json();
+                    throw new Error(
+                        resultado.mensaje || "No se pudo registrar el arreglo."
+                    );
                 }
 
-                console.log(
-                    "Arreglo enviado al backend:",
-                    resultado.arreglo
-                );
-
-            } catch (error) {
-                console.error(
-                    "Error al enviar el arreglo al backend:",
-                    error
-                );
+                alert("El arreglo se agregó correctamente.");
             }
 
-            alert("El arreglo se agregó correctamente.");
-        }
+            await consultarCatalogo();
 
-        guardarCatalogo();
-        limpiarFormulario();
-        mostrarCatalogo();
+            limpiarFormulario();
+
+        } catch (error) {
+            console.error("Error al guardar el arreglo:", error);
+            alert(error.message || "Ocurrió un error al guardar el arreglo.");
+        }
     });
 
     tabla.addEventListener("click", async function(evento) {
@@ -1836,6 +1900,7 @@ function cargarCatalogo() {
 
         const id = boton.dataset.id;
         const accion = boton.dataset.accion;
+
         const arreglo = catalogo.find(a => a.id === id);
 
         if (!arreglo) return;
@@ -1848,131 +1913,53 @@ function cargarCatalogo() {
             precio.value = arreglo.precio;
             costo.value = arreglo.costo;
 
-            document.getElementById("botonGuardarArreglo").textContent =
-                "Actualizar arreglo";
+            if (botonGuardar) {
+                botonGuardar.textContent = "Actualizar arreglo";
+            }
         }
 
-      if (accion === "estado") {
-            arreglo.activo = arreglo.activo === false;
+        if (accion === "estado") {
+            const nuevoEstado = arreglo.activo === false;
 
-            guardarCatalogo();
-            mostrarCatalogo();
-
-            // Enviar el cambio de estado al backend.
             try {
-                let respuesta = await fetch(
+                const respuesta = await fetch(
                     `http://localhost:3000/api/catalogo/${encodeURIComponent(id)}`,
                     {
                         method: "PUT",
                         headers: {
                             "Content-Type": "application/json"
                         },
-                        body: JSON.stringify(arreglo)
+                        body: JSON.stringify({
+                            nombre: arreglo.nombre,
+                            descripcion: arreglo.descripcion || "",
+                            precio: arreglo.precio,
+                            costo: arreglo.costo,
+                            activo: nuevoEstado
+                        })
                     }
                 );
 
-                // Si el arreglo no existe en Express, registrarlo.
-                if (respuesta.status === 404) {
-                    respuesta = await fetch(
-                        "http://localhost:3000/api/catalogo",
-                        {
-                            method: "POST",
-                            headers: {
-                                "Content-Type": "application/json"
-                            },
-                            body: JSON.stringify(arreglo)
-                        }
-                    );
-                }
-
                 if (!respuesta.ok) {
-                    throw new Error("No se pudo actualizar el estado del arreglo.");
+                    throw new Error("No se pudo cambiar el estado del arreglo.");
                 }
 
-                console.log("Estado del arreglo actualizado en el backend.");
+                await consultarCatalogo();
 
             } catch (error) {
-                console.error(
-                    "Error al actualizar el estado del arreglo:",
-                    error
-                );
+                console.error("Error al cambiar el estado:", error);
+                alert(error.message);
             }
         }
-
     });
 
-    // Sincronizar los arreglos del navegador con el backend.
-    async function sincronizarCatalogoBackend() {
-        try {
-            // Enviar al backend los arreglos que ya existen.
-            for (const arreglo of catalogo) {
-                let respuesta = await fetch(
-                    `http://localhost:3000/api/catalogo/${encodeURIComponent(arreglo.id)}`,
-                    {
-                        method: "PUT",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(arreglo)
-                    }
-                );
-
-                // Si todavía no existe, registrarlo.
-                if (respuesta.status === 404) {
-                    respuesta = await fetch(
-                        "http://localhost:3000/api/catalogo",
-                        {
-                            method: "POST",
-                            headers: {
-                                "Content-Type": "application/json"
-                            },
-                            body: JSON.stringify(arreglo)
-                        }
-                    );
-                }
-
-                if (!respuesta.ok) {
-                    throw new Error("No se pudo sincronizar un arreglo.");
-                }
-            }
-
-            // Consultar los arreglos del backend.
-            const respuesta = await fetch(
-                "http://localhost:3000/api/catalogo"
-            );
-
-            if (!respuesta.ok) {
-                throw new Error("No se pudo consultar el catálogo.");
-            }
-
-            const catalogoBackend = await respuesta.json();
-
-            // Incorporar los arreglos que todavía no existen.
-            catalogoBackend.forEach(arregloBackend => {
-                const yaExiste = catalogo.some(
-                    arreglo => arreglo.id === arregloBackend.id
-                );
-
-                if (!yaExiste) {
-                    catalogo.push(arregloBackend);
-                }
-            });
-
-            guardarCatalogo();
-            mostrarCatalogo();
-
-            console.log("Catálogo sincronizado con el backend.");
-
-        } catch (error) {
-            console.error(
-                "Error al sincronizar el catálogo:",
-                error
-            );
-        }
+    // Al abrir la página, cargar los arreglos guardados en Supabase.
+    try {
+        await consultarCatalogo();
+        console.log("Catálogo cargado desde Supabase.");
+    } catch (error) {
+        console.error("Error al cargar el catálogo:", error);
+        alert("No se pudo cargar el catálogo. Verifica que el servidor esté funcionando.");
     }
-
-    mostrarCatalogo();
-    sincronizarCatalogoBackend();
 }
 
 // ======================================
