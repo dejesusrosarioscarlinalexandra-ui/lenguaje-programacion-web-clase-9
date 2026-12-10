@@ -109,7 +109,7 @@ async function registrarMovimientoPago(pedido, monto, metodo, fecha, nota) {
     // Primero registrar el pago en Supabase.
     try {
         const respuesta = await fetch(
-            "http://localhost:3000/api/pagos",
+            "https://floridulce-backend.onrender.com/api/pagos",
             {
                 method: "POST",
                 headers: {
@@ -148,7 +148,7 @@ async function registrarMovimientoPago(pedido, monto, metodo, fecha, nota) {
     // Guardar los cambios del pedido en el backend.
     try {
         const respuestaPedido = await fetch(
-            `http://localhost:3000/api/pedidos/${encodeURIComponent(pedido.id)}`,
+            `https://floridulce-backend.onrender.com/api/pedidos/${encodeURIComponent(pedido.id)}`,
             {
                 method: "PUT",
                 headers: {
@@ -343,7 +343,7 @@ function obtenerArreglo(id) {
     // Consultar los arreglos actualizados desde Supabase.
 try {
     const respuesta = await fetch(
-        "http://localhost:3000/api/catalogo"
+        "https://floridulce-backend.onrender.com/api/catalogo"
     );
 
     if (!respuesta.ok) {
@@ -647,7 +647,7 @@ if (!esPropietario() && datos.estado === "Cancelado") {
             // Enviar una copia del pedido al backend.
             try {
                 const respuesta = await fetch(
-                    "http://localhost:3000/api/pedidos",
+                    "https://floridulce-backend.onrender.com/api/pedidos",
                     {
                         method: "POST",
                         headers: {
@@ -739,7 +739,7 @@ guardarPedidos();
 // Enviar los cambios del pedido al backend.
 try {
     let respuesta = await fetch (
-        `http://localhost:3000/api/pedidos/${encodeURIComponent(idEditar)}`,
+        `https://floridulce-backend.onrender.com/api/pedidos/${encodeURIComponent(idEditar)}`,
         {
             method: "PUT",
             headers: {
@@ -753,7 +753,7 @@ try {
     // registrarlo para mantenerlo sincronizado.
     if (respuesta.status === 404) {
         respuesta = await fetch(
-            "http://localhost:3000/api/pedidos",
+            "https://floridulce-backend.onrender.com/api/pedidos",
             {
                 method: "POST",
                 headers: {
@@ -947,7 +947,7 @@ pedido.estado = nuevoEstado;
 
 try {
     const respuesta = await fetch(
-        `http://localhost:3000/api/pedidos/${encodeURIComponent(pedido.id)}`,
+        `https://floridulce-backend.onrender.com/api/pedidos/${encodeURIComponent(pedido.id)}`,
         {
             method: "PUT",
             headers: {
@@ -1034,7 +1034,7 @@ try {
     // Enviar la cancelación al backend.
     try {
         let respuesta = await fetch(
-            `http://localhost:3000/api/pedidos/${encodeURIComponent(id)}`,
+            `https://floridulce-backend.onrender.com/api/pedidos/${encodeURIComponent(id)}`,
             {
                 method: "PUT",
                 headers: {
@@ -1048,7 +1048,7 @@ try {
         // registrarlo con su estado actual.
         if (respuesta.status === 404) {
             respuesta = await fetch(
-                "http://localhost:3000/api/pedidos",
+                "https://floridulce-backend.onrender.com/api/pedidos",
                 {
                     method: "POST",
                     headers: {
@@ -1081,7 +1081,7 @@ try {
     async function consultarPedidosBackend() {
     try {
         const respuesta = await fetch(
-            "http://localhost:3000/api/pedidos"
+            "https://floridulce-backend.onrender.com/api/pedidos"
         );
 
         if (!respuesta.ok) {
@@ -1406,7 +1406,7 @@ alert("El pago se registró correctamente.");
         try {
             // Consultar pedidos.
             const respuestaPedidos = await fetch(
-                "http://localhost:3000/api/pedidos"
+                "https://floridulce-backend.onrender.com/api/pedidos"
             );
 
             if (!respuestaPedidos.ok) {
@@ -1417,7 +1417,7 @@ alert("El pago se registró correctamente.");
 
             // Consultar pagos.
             const respuestaPagos = await fetch(
-                "http://localhost:3000/api/pagos"
+                "https://floridulce-backend.onrender.com/api/pagos"
             );
 
             if (!respuestaPagos.ok) {
@@ -1686,7 +1686,7 @@ async function cargarFinanzas() {
     // Consultar los pagos actuales desde Supabase.
     try {
         const respuesta = await fetch(
-            "http://localhost:3000/api/pagos"
+            "https://floridulce-backend.onrender.com/api/pagos"
         );
 
         if (!respuesta.ok) {
@@ -1731,7 +1731,7 @@ async function cargarCatalogo() {
 
     // Consultar el catálogo directamente desde Supabase mediante Express.
     async function consultarCatalogo() {
-        const respuesta = await fetch("http://localhost:3000/api/catalogo");
+        const respuesta = await fetch("https://floridulce-backend.onrender.com/api/catalogo");
 
         if (!respuesta.ok) {
             throw new Error("No se pudo consultar el catálogo.");
@@ -1843,7 +1843,7 @@ async function cargarCatalogo() {
                 datosArreglo.activo = arregloActual.activo !== false;
 
                 respuesta = await fetch(
-                    `http://localhost:3000/api/catalogo/${encodeURIComponent(idEditar)}`,
+                    `https://floridulce-backend.onrender.com/api/catalogo/${encodeURIComponent(idEditar)}`,
                     {
                         method: "PUT",
                         headers: {
@@ -1863,7 +1863,7 @@ async function cargarCatalogo() {
                 datosArreglo.id = Date.now().toString();
 
                 respuesta = await fetch(
-                    "http://localhost:3000/api/catalogo",
+                    "https://floridulce-backend.onrender.com/api/catalogo",
                     {
                         method: "POST",
                         headers: {
@@ -1923,7 +1923,7 @@ async function cargarCatalogo() {
 
             try {
                 const respuesta = await fetch(
-                    `http://localhost:3000/api/catalogo/${encodeURIComponent(id)}`,
+                    `https://floridulce-backend.onrender.com/api/catalogo/${encodeURIComponent(id)}`,
                     {
                         method: "PUT",
                         headers: {
