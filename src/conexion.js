@@ -1,6 +1,6 @@
 async function probarConexion() {
     try {
-        const respuesta = await fetch("http://localhost:3000/api/estado");
+        const respuesta = await fetch("https://floridulce-backend.onrender.com/api/estado");
 
         const datos = await respuesta.json();
 
