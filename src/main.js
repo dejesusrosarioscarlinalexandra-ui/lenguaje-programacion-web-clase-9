@@ -1189,13 +1189,19 @@ function protegerPagina() {
 
 function configurarLogin() {
     const formulario = document.getElementById("formularioLogin");
+    const contenedor = document.getElementById("contenedorLogin");
 
     if (!formulario) return;
 
-    // Si ya hay una sesión activa, no pedir las credenciales otra vez.
+    // Si ya existe una sesión, entrar directamente.
     if (esPropietario()) {
-        window.location.href = "finanzas.html";
+        window.location.replace("finanzas.html");
         return;
+    }
+
+    // Mostrar el formulario solamente si no hay sesión.
+    if (contenedor) {
+        contenedor.hidden = false;
     }
 
     formulario.addEventListener("submit", function(evento) {
@@ -1207,7 +1213,6 @@ function configurarLogin() {
 
         if (usuario === "Scarlin" && clave === "2006") {
             sessionStorage.setItem(CLAVE_SESION, "activo");
-
             window.location.href = "finanzas.html";
         } else {
             error.textContent =
@@ -1228,19 +1233,45 @@ function mostrarCerrarSesionEnPaginasOperativas() {
 
     const menu = document.querySelector(".menu");
 
-    if (!menu || document.getElementById("cerrarSesion")) {
-        return;
-    }
+    if (!menu) return;
+    
+    // Ocultar el acceso del propietario cuando ya inició sesión.
+const enlaceAcceso = menu.querySelector('a[href$="login.html"]');
 
-    const enlace = document.createElement("a");
-
-    enlace.href = "#";
-    enlace.id = "cerrarSesion";
-    enlace.textContent = "Cerrar sesión";
-
-    menu.appendChild(enlace);
+if (enlaceAcceso) {
+    enlaceAcceso.remove();
 }
 
+    const enlacesPropietario = [
+        { texto: "Catálogo", pagina: "catalogo.html" },
+        { texto: "Control de pagos", pagina: "pagos.html" },
+        { texto: "Finanzas", pagina: "finanzas.html" }
+    ];
+
+    enlacesPropietario.forEach(function(item) {
+        const yaExiste = Array.from(menu.querySelectorAll("a")).some(
+            enlace => enlace.getAttribute("href")?.split("?")[0].endsWith(item.pagina)
+        );
+
+        if (yaExiste) return;
+
+        const enlace = document.createElement("a");
+        enlace.href = item.pagina;
+        enlace.textContent = item.texto;
+
+        menu.appendChild(enlace);
+    });
+
+    if (!document.getElementById("cerrarSesion")) {
+        const enlace = document.createElement("a");
+
+        enlace.href = "#";
+        enlace.id = "cerrarSesion";
+        enlace.textContent = "Cerrar sesión";
+
+        menu.appendChild(enlace);
+    }
+}
 // ======================================
 // PÁGINA DE PAGOS
 // ======================================
@@ -2010,6 +2041,8 @@ document.addEventListener("DOMContentLoaded", function() {
             cargarCatalogo();
         }
     }
+
+    mostrarCerrarSesionEnPaginasOperativas();
 
     const botonCerrarSesion = document.getElementById("cerrarSesion");
 

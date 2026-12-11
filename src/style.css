@@ -48,6 +48,26 @@ body {
     background-color: #f4d6e2;
 }
 
+/* Botón para cerrar sesión */
+/* Tamaño uniforme del botón Cerrar sesión */
+.menu a#cerrarSesion {
+    background-color: #b94c59 !important;
+    color: white !important;
+    padding: 6px 9px !important;
+    font-size: 12px !important;
+    font-weight: bold !important;
+    line-height: normal !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    border-radius: 6px !important;
+    flex: 0 0 auto !important;
+}
+
+.menu a#cerrarSesion:hover {
+    background-color: #963b48 !important;
+}
+
 .contenedor {
     width: 90%;
     max-width: 1150px;
